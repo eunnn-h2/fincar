@@ -14,7 +14,7 @@
   };
   const state = { category:'personal-installment', product:'normal', term:'', deposit:'', amount:'', expanded:true };
   const fmt = n => Number(n).toLocaleString('ko-KR');
-  const select = (id,label,values) => `<label class="cf-filter"><span>${label}</span><select data-cf-filter="${id}">${values.map(([v,t])=>`<option value="${v}" ${String(v)===state[id]?'selected':''}>${t}</option>`).join('')}</select></label>`;
+  const select = (id,label,values) => `<label class="cf-filter"><span>${label}</span><select data-cf-filter="${id}">${values.map(([v,t])=>`<option value="${v}" ${String(v)===state[id]?'selected':''}>${t}</option>`).join('')}</select><svg class="cf-filter-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></label>`;
   const condition = rate => {
     const parts=[];
     if(rate.d!==undefined) parts.push(`선수금 ${rate.d}%`);
@@ -47,9 +47,10 @@
     return `<div class="cf-controls"><div class="cf-products cf-categories" role="group" aria-label="금융 분류">${Object.entries(categories).map(([id,c])=>`<button type="button" data-cf-category="${id}" aria-pressed="${state.category===id}">${c.title}</button>`).join('')}</div>
       ${category.products.length>1?`<div class="cf-product-nav"><button type="button" class="cf-product-arrow" data-cf-slide="-1" aria-label="이전 상품 보기" disabled><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m10 3-5 5 5 5"/></svg></button><div class="cf-products" role="group" aria-label="개인할부 상품 종류">${category.products.map(id=>`<button type="button" data-cf-product="${id}" aria-pressed="${state.product===id}">${groups[id].title}</button>`).join('')}</div><button type="button" class="cf-product-arrow" data-cf-slide="1" aria-label="다음 상품 보기"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div>`:''}
       <p class="cf-desc">${group.description}</p>
+      <p class="cf-filter-hint">${cash?'결제금액을':'선수금·할부기간을'} 눌러 조건을 선택하세요.</p>
       <div class="cf-filters">${cash?select('amount','결제금액',[['','전체 금액'],[100,'100만원'],[300,'300만원'],[500,'500만원'],[1000,'1,000만원'],[2000,'2,000만원'],[3000,'3,000만원'],[5000,'5,000만원']]):select('deposit','선수금',[['','전체'],[0,'0% (무선수)'],[10,'10%'],[20,'20%'],[30,'30%'],[40,'40%'],[50,'50%']])+select('term','할부기간',[['','전체'],[2,'2개월'],[7,'7개월'],[12,'12개월'],[24,'24개월'],[35,'35개월'],[36,'36개월'],[48,'48개월'],[60,'60개월'],[72,'72개월'],[120,'120개월']])}</div>
-      </div><div class="cf-table${cash?' cf-table-cashback':''}" role="table" aria-label="금융사별 조건 비교"><div class="cf-table-head" role="row"><span role="columnheader">금융사</span><span role="columnheader">적용 조건</span><span role="columnheader">${cash?'고객':'연 금리'}</span><span role="columnheader">캐시백</span></div>
-      ${filtered.length?filtered.map(item=>`<div class="cf-item" role="rowgroup">${brandHeader(item)}<div class="cf-details">${item.rates.map(r=>`<div class="cf-rate" role="row"><span role="cell">${condition(r)}</span><strong role="cell">${rateText(r.r)}</strong><strong class="cf-cm" role="cell">${rateText(r.c)}</strong></div>`).join('')}${item.note?`<p class="cf-note">※ ${item.note}</p>`:''}</div></div>`).join(''):'<p class="cf-empty" role="status">원본 조건표에 해당하는 조건이 없습니다. 상담을 통해 확인해 주세요.</p>'}</div>
+      </div><div class="cf-table${cash?' cf-table-cashback':''}" role="table" aria-label="금융사별 조건 비교"><div class="cf-table-head" role="row"><span role="columnheader">금융사</span><span role="columnheader">적용 조건</span><span role="columnheader">${cash?'캐시백':'연 금리'}</span></div>
+      ${filtered.length?filtered.map(item=>`<div class="cf-item" role="rowgroup">${brandHeader(item)}<div class="cf-details">${item.rates.map(r=>`<div class="cf-rate" role="row"><span role="cell">${condition(r)}</span><strong role="cell">${rateText(r.r)}</strong></div>`).join('')}${item.note?`<p class="cf-note">※ ${item.note}</p>`:''}</div></div>`).join(''):'<p class="cf-empty" role="status">원본 조건표에 해당하는 조건이 없습니다. 상담을 통해 확인해 주세요.</p>'}</div>
       `;
   }
   function updateProductArrows(){

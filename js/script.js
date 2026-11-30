@@ -19598,7 +19598,7 @@ const vehicleCatalog = [
     `;
   }
 
-  const usageOptions = ["할부 / 일시불", "상담 후 결정"];
+  const usageOptions = ["할부 / 일시불", "상담 후 결정", "장기렌트", "리스"];
   const paymentOptions = ["선수금", "일시불", "상담 후 결정"];
 
   function renderStepFour() {
@@ -19620,7 +19620,7 @@ const vehicleCatalog = [
           </div>
         </fieldset>
 
-        ${state.usage && state.usage !== "상담 후 결정" ? `
+        ${state.usage === "할부 / 일시불" ? `
           <fieldset class="option-block" data-option-section="initialCost">
             <legend><b>2</b> 결제 조건 선택</legend>
             <div class="segment-control three-column" data-group="initialCost">
@@ -20315,9 +20315,9 @@ const vehicleCatalog = [
         } else {
           state[key] = value;
 
-          // 이용 방식에서 "상담 후 결정"을 선택하면 아래 조건은 사용하지 않습니다.
+          // 할부 / 일시불 외 이용 방식은 결제 조건을 상담에서 결정합니다.
           // 이전에 선택했던 값도 함께 비워 STEP 04와 전송 데이터가 일관되게 유지됩니다.
-          if (key === "usage" && value === "상담 후 결정") {
+          if (key === "usage" && value !== "할부 / 일시불") {
             state.initialCost = "";
             state.rate = "";
           }
@@ -20331,7 +20331,7 @@ const vehicleCatalog = [
         if (key === "market") {
           scrollToNextSelection('[data-option-section="brand"]', "start");
         } else if (key === "usage") {
-          if (value === "상담 후 결정") {
+          if (value !== "할부 / 일시불") {
             scrollToNextSelection("#wizardActions", "end");
           } else {
             window.CardFinance.scrollToTop();
@@ -21090,8 +21090,8 @@ const vehicleCatalog = [
         return false;
       }
 
-      // "상담 후 결정"은 추가 이용조건 없이 바로 STEP 05로 진행합니다.
-      if (state.usage === "상담 후 결정") {
+      // 장기렌트·리스·상담 후 결정은 추가 결제 조건 없이 STEP 05로 진행합니다.
+      if (state.usage !== "할부 / 일시불") {
         return true;
       }
 

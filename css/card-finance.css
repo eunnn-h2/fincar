@@ -35,7 +35,7 @@ body:has(.card-finance){overflow-anchor:none}
 .cf-filter>span{box-sizing:content-box;flex:0 0 4em;line-height:1.5;padding-right:10px;border-right:1px solid var(--cf-line);white-space:nowrap}
 .cf-filter:only-child{grid-column:1/-1}
 .cf-filter select{flex:1 1 0;width:0;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:transparent;color:var(--cf-ink);font:inherit;font-size:.8125rem;line-height:1.5;font-weight:800;text-align:left;cursor:pointer}
-.cf-table{--cf-brand-width:21%;--cf-rate-columns:minmax(0,1.08fr) minmax(0,.74fr) minmax(0,1fr);border:1px solid var(--cf-line);overflow:hidden}
+.cf-table{--cf-brand-width:21%;--cf-rate-columns:minmax(0,1.5fr) minmax(0,1fr);border:1px solid var(--cf-line);overflow:hidden}
 .cf-table-head,.cf-rate{display:grid;align-items:stretch}
 .cf-table-head{grid-template-columns:var(--cf-brand-width) var(--cf-rate-columns);background:#eef3fb;font-size:.8125rem;color:#596d87;font-weight:700}
 .cf-table-head>span,.cf-rate>*{display:flex;align-items:center;justify-content:center;min-width:0;padding:12px 6px;text-align:center}
@@ -63,7 +63,7 @@ body:has(.card-finance){overflow-anchor:none}
 .cf-rate{grid-template-columns:var(--cf-rate-columns);flex:1;min-height:46px;font-size:.8125rem;color:#596d87;line-height:1.5}
 .cf-rate+.cf-rate{border-top:1px solid var(--cf-line)}
 .cf-rate strong{color:#2454ae;font-size:1rem;font-variant-numeric:tabular-nums}
-.cf-rate .cf-cm{color:#008665;font-weight:800}
+.cf-table-cashback .cf-rate strong{color:#008665;font-weight:800}
 .cf-rate>span{word-break:keep-all;overflow-wrap:anywhere}
 .cf-amount-range{display:flex;flex-direction:column}
 .cf-amount-range>span{white-space:nowrap}
@@ -75,9 +75,13 @@ body:has(.card-finance){overflow-anchor:none}
 .card-finance:not([open]){min-height:57px;padding:0 16px}
 .card-finance:not([open]) .cf-header{min-height:55px}
 .card-finance:not([open]) .cf-heading{align-items:center}
-.cf-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0}
+.cf-filter-hint{margin:0 0 8px;font-size:.75rem;line-height:1.5;color:var(--cf-ink);word-break:keep-all}
+.cf-filter{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;cursor:pointer}
+.cf-filter:hover{border-color:var(--cf-muted)}
+.cf-filter:focus-within{outline:2px solid var(--cf-ink);outline-offset:2px}
+.cf-filter-chevron{position:absolute;right:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);fill:none;stroke:var(--cf-ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .cf-filter>span{box-sizing:border-box;min-width:0;line-height:20px;padding:0 4px;text-align:center}
-.cf-filter select{box-sizing:border-box;align-self:center;width:100%;height:20px;line-height:20px;padding:0 4px;text-align:center;text-align-last:center;transform:translateY(-1px)}
+.cf-filter select{box-sizing:border-box;align-self:stretch;width:100%;height:100%;line-height:20px;padding:0 24px 0 4px;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center}
 @media(max-width:480px){
-  .cf-table{--cf-brand-width:28.28%;--cf-rate-columns:minmax(0,1.08fr) repeat(2,minmax(0,.74fr))}
+  .cf-table{--cf-brand-width:28.28%}
 }
