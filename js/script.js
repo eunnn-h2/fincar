@@ -19618,6 +19618,7 @@ const vehicleCatalog = [
               <button class="${state.usage === value ? "active" : ""}" type="button" data-value="${value}">${value}</button>
             `).join("")}
           </div>
+          ${state.usage === "할부 / 일시불" ? window.CardFinance.render() : ""}
         </fieldset>
 
         ${state.usage && state.usage !== "상담 후 결정" ? `

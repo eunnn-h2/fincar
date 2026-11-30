@@ -1,14 +1,20 @@
 name: Sync AUTOGENIE Reviews
 
-# Monday and Thursday 09:30 KST; review collection never runs merely from git push.
+# Monday/Thursday 09:30 KST; ordinary pushes never collect reviews.
+# Only the one-time migration trigger below can start a full collection on push.
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/review-full-sync-20261130-stable.once'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'incremental: 신규만 / repair: 누락 상세 보강 / refresh: 특정 후기 갱신'
+        description: 'full: 전체 재수집 / incremental: 신규만 / repair: 상세 보강 / refresh: 특정 후기 갱신'
         type: choice
         options:
           - incremental
+          - full
           - repair
           - refresh
         default: incremental
@@ -29,7 +35,7 @@ concurrency:
 jobs:
   sync-reviews:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: ${{ (github.event_name == 'push' || inputs.mode == 'full') && 180 || 60 }}
     outputs:
       changed: ${{ steps.archive.outputs.changed }}
     env:
@@ -59,20 +65,59 @@ jobs:
             fi
             echo 'First sync: using the initial reviews.json packaged with this site.'
           fi
+      - name: Select collection mode and prevent duplicate migration
+        id: plan
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_MODE: ${{ inputs.mode || 'incremental' }}
+          MIGRATION_ID: 20261130-full-review-v1
+        run: |
+          set -euo pipefail
+          mode=incremental
+          if [ "$EVENT_NAME" = push ]; then
+            if [ ! -f '.github/review-full-sync-20261130-stable.once' ]; then
+              echo 'One-time trigger removed; skipping collection.'
+              echo 'run=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if python3 -c 'import json,os,sys; p=json.load(open("data/reviews.json")); m=p.get("pushFullSync",{}) if isinstance(p,dict) else {}; sys.exit(0 if m.get("id")==os.environ["MIGRATION_ID"] and m.get("status")=="complete" and p.get("fullSync",{}).get("status")=="complete" and p.get("fullSync",{}).get("source")!="shared-feed" else 1)'; then
+              echo 'One-time full collection already completed; skipping collection.'
+              echo 'run=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Refuse to proceed if the archive is malformed rather than treating it as a new migration.
+            python3 -c 'import json; p=json.load(open("data/reviews.json")); assert isinstance(p,(dict,list))'
+            mode=full
+          elif [ "$EVENT_NAME" = workflow_dispatch ]; then
+            mode="$REQUESTED_MODE"
+          fi
+          printf 'run=true\nmode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
+          echo "Collection mode: $mode ($EVENT_NAME)"
       - name: Setup Node.js
+        if: steps.plan.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Install Playwright and Chromium
+        if: steps.plan.outputs.run == 'true'
         run: |
           npm install --no-save playwright@1.55.0
           npx playwright install --with-deps chromium
       - name: Collect latest reviews
+        if: steps.plan.outputs.run == 'true'
         env:
-          REVIEW_SYNC_MODE: ${{ inputs.mode || 'incremental' }}
+          REVIEW_SYNC_MODE: ${{ steps.plan.outputs.mode }}
           REVIEW_SYNC_ID: ${{ inputs.review_id || '' }}
         run: node scripts/sync-reviews.mjs
+      - name: Record one-time migration result
+        if: steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'full'
+        env:
+          MIGRATION_ID: 20261130-full-review-v1
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const f="data/reviews.json"; const p=JSON.parse(fs.readFileSync(f,"utf8")); const status=p.fullSync?.status; if(!["complete","incomplete"].includes(status)) throw new Error("Missing full collection status"); p.pushFullSync={id:process.env.MIGRATION_ID,status,recordedAt:new Date().toISOString()}; fs.writeFileSync(f,JSON.stringify(p,null,2)+"\n");'
       - name: Save reviews only in this repository's review-data branch
+        if: steps.plan.outputs.run == 'true'
         id: archive
         shell: bash
         run: |
@@ -112,13 +157,49 @@ jobs:
           git push origin HEAD:refs/heads/review-data
           echo "changed=$publish" >> "$GITHUB_OUTPUT"
 
+      - name: Verify collection status
+        if: steps.plan.outputs.run == 'true'
+        env:
+          MODE: ${{ steps.plan.outputs.mode }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const p = JSON.parse(fs.readFileSync('data/reviews.json','utf8'));
+          const s = p.fullSync;
+          const issue = p.lastCollectionIssue;
+          const full = process.env.MODE === 'full';
+          const lines = [`## Review sync: ${process.env.MODE}`];
+          if (full) {
+            lines.push(`Full status: ${s?.status || 'unknown'}`);
+            if (s?.listCheckpoint && !s.listCheckpoint.complete) {
+              lines.push(`List checkpoint: page ${s.listCheckpoint.lastPage}; remaining count unknown`);
+            } else {
+              lines.push(`Remaining details: ${s?.remainingIds?.length || 0}`);
+            }
+            if (s?.remainingIds?.length) lines.push(`Remaining IDs: ${s.remainingIds.join(', ')}`);
+          }
+          if (issue) lines.push(`Stopped: ${issue.stage} ${issue.page || ''} ${issue.message}`);
+          if (p.pendingNewReviews?.length) lines.push(`Pending new reviews: ${p.pendingNewReviews.length}`);
+          if (p.sourceAccess?.status === 'blocked') {
+            if (p.sourceAccess.retryNotBefore) lines.push(`Do not retry before: ${p.sourceAccess.retryNotBefore} (UTC)`);
+            else lines.push('Access denied: stopped; no local fixed cooldown. Resume only when access is permitted.');
+          }
+          console.log(lines.join('\n'));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n')+'\n');
+          if (issue || (full && s?.status !== 'complete')) {
+            console.error('Incomplete collection. Existing reviews and available checkpoint saved; resume only after any access restriction is resolved.');
+            process.exitCode = 1;
+          }
+          NODE
+
   publish-reviews:
     needs: sync-reviews
-    if: needs.sync-reviews.outputs.changed == 'true'
+    if: ${{ always() && !cancelled() && needs.sync-reviews.outputs.changed == 'true' }}
     permissions:
       contents: read
       pages: write
       id-token: write
+    # Reuse the same build/deploy workflow and Pages deployment lock.
     uses: ./.github/workflows/deploy-pages.yml
     with:
       require_reviews: true

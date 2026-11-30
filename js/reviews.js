@@ -35,6 +35,7 @@
     ];
     const domesticNames = ['현대', '기아', '제네시스', '르노', 'kgm', 'kg모빌리티', '쉐보레', 'chevrolet'];
     const domesticModels = [
+      '타스만', '타스맨', 'tasman',
       '펠리세이드','pv5','pv7','qm6','sm6','그랜저','아반떼','쏘나타','소나타','싼타페','투싼','팰리세이드','코나',
       '캐스퍼','스타리아','아이오닉','포터','봉고','모닝','카니발','쏘렌토',
       '스포티지','셀토스','니로','토레스','액티언','티볼리','렉스턴','코란도',
@@ -803,48 +804,15 @@
   function filterTrailingReviewPromotions(dialog) {
     const article = dialog.querySelector('.review-blog-article');
     if (!article) return;
-
-    const checkLastImage = () => {
-      if (!article.isConnected) return;
+    // Remove only clearly labelled advertising. Repeated photos and wide panoramas are not proof of an ad.
+    for (;;) {
       const images = [...article.querySelectorAll('img[src]')];
-      // 한 장뿐일 때 마지막 출고 사진을 광고로 잘못 판별하지 않음.
       if (images.length < 2) return;
       const img = images.at(-1);
-      if (img.dataset.promotionChecked === 'true') return;
-      const key = reviewImageKey(img.currentSrc || img.getAttribute('src'));
       const text = [img.getAttribute('src'), img.getAttribute('alt'), img.getAttribute('title')].join(' ');
-      if ((key && repeatedReviewPromotionKeys.has(key)) || explicitPromotionPattern.test(text)) {
-        removeReviewPromotionImage(img, article);
-        checkLastImage();
-        return;
-      }
-
-      // lazy 이미지도 첫 화면에 먼저 검사. 크로스오리진 픽셀을 읽지 않고 원본 크기만 사용합니다.
-      img.style.visibility = 'hidden';
-      const finish = (width, height) => {
-        if (!img.isConnected) return;
-        const ratio = height > 0 ? width / height : 0;
-        // 일반적인 출고 사진(4:3, 3:2, 16:9)과 구분되는 가로형 배너.
-        // 임의의 마지막 사진을 삭제하지 않도록 충분히 넓은 이미지로 한정합니다.
-        const isWideBanner = width >= 480 && height >= 145 && ratio >= 2.12;
-        if (isWideBanner) {
-          removeReviewPromotionImage(img, article);
-          checkLastImage();
-        } else {
-          img.style.visibility = '';
-          img.dataset.promotionChecked = 'true';
-        }
-      };
-      if (img.complete && img.naturalWidth) {
-        finish(img.naturalWidth, img.naturalHeight);
-      } else {
-        const probe = new Image();
-        probe.onload = () => finish(probe.naturalWidth, probe.naturalHeight);
-        probe.onerror = () => { if (img.isConnected) { img.style.visibility = ''; img.dataset.promotionChecked = 'true'; } };
-        probe.src = img.currentSrc || img.src;
-      }
-    };
-    checkLastImage();
+      if (!explicitPromotionPattern.test(text)) return;
+      removeReviewPromotionImage(img, article);
+    }
   }
 
   function openReview(review) {
@@ -859,7 +827,8 @@
     const body = String(review.body || '').trim();
     const images = validReviewImages(review);
     let articleHtml = safeOriginalReviewHtml(review.articleHtml);
-    if (!articleHtml) {
+    const hasOriginal = Boolean(articleHtml && (articleHtml.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, '').trim() || /<img\b/i.test(articleHtml)));
+    if (!hasOriginal) {
       // 자동 갱신 전 JSON의 구형 블록은 임시로 보여주되, 인증 배지는 표시하지 않는다.
       const seen = new Set();
       const isUnwanted = url => /escrow|에스크로|kbes|favicon|avatar|placeholder|\/logo[\/_\.]/i.test(url || '');
@@ -880,11 +849,15 @@
       } else {
         const paragraphs = body ? body.split(/\n{2,}/).map(line => line.trim()).filter(Boolean) : [];
         const mainText = paragraphs.length ? paragraphs.map(line => `<p>${escapeHtml(line).replace(/\n/g, '<br>')}</p>`).join('') :
-          `<p>출고 차량과 상담 내용을 소개합니다.</p>${details.map(line => `<p>${escapeHtml(line)}</p>`).join('')}`;
+          `<p>원문 상세 내용을 아직 불러오지 못했습니다.</p>${details.map(line => `<p>${escapeHtml(line)}</p>`).join('')}`;
         articleHtml = addPhoto(images[0]) + mainText + images.slice(1).map(addPhoto).join('');
       }
     }
 
+    if (!hasOriginal && /^\d+$/.test(String(review.id || ''))) {
+      const originalUrl = `${SOURCE}/?bmode=view&idx=${encodeURIComponent(review.id)}`;
+      articleHtml += `<p><a href="${escapeHtml(originalUrl)}" target="_blank" rel="noopener noreferrer">원본 후기 전체 보기 →</a></p>`;
+    }
     articleHtml = normalizeReviewArticleStart(articleHtml);
 
     activeReviewVehicle = window.autogenieReviewVehicleBridge?.findReviewVehicle(review) || null;

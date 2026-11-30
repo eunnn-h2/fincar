@@ -3487,6 +3487,60 @@ body:has(.wizard-page) {
         transform: scale(1.08);
     }
 }
+/* 카드할부 배너: 문구 위쪽, 차량과 카드는 아래쪽에 배치합니다. */
+.wizard-hero--installment {
+    container-type: inline-size;
+    aspect-ratio: 12 / 11;
+    padding: 8% 7.5% 0;
+    text-align: left;
+    background: linear-gradient(155deg, #e4f3fd, #f0f6fa 55%, #e7edf2);
+}
+.wizard-hero--installment > p {
+    margin-bottom: 8px;
+    color: var(--blue-dark);
+    font-size: clamp(var(--font-14), 4cqw, var(--font-18));
+    letter-spacing: 0.02em;
+}
+.wizard-hero--installment h1 {
+    color: #17345c;
+    font-size: clamp(var(--font-24), 7.5cqw, var(--font-38));
+    font-weight: 850;
+    line-height: 1.25;
+    letter-spacing: -0.055em;
+}
+.wizard-hero--installment h1 strong {
+    color: var(--blue-dark);
+}
+.wizard-hero--installment > span {
+    max-width: none;
+    margin: 8px 0 0;
+    color: #17345c;
+    font-size: clamp(var(--font-14), 3.75cqw, var(--font-18));
+    line-height: 1.5;
+}
+.wizard-hero--installment .wizard-hero-visual {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    background: transparent;
+}
+.wizard-hero--installment .wizard-hero-visual__image {
+    object-fit: cover;
+    object-position: center bottom;
+    transform: none;
+}
+.wizard-page[data-hero-mode="original"] .estimate-shell {
+    margin-top: 0;
+}
+@media (max-width: 480px) {
+    .wizard-hero--installment {
+        aspect-ratio: 1 / 1;
+    }
+}
 .estimate-shell {
     border-color: #e0e8f2;
     box-shadow: 0 18px 45px #274d7c1f;

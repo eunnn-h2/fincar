@@ -1,0 +1,39 @@
+/* 금융 조건표: 고객 유형 선택 및 요약 없이 상품별 바로 비교 */
+.card-finance{margin:18px 0 0;border:1px solid #dce5f4;border-radius:16px;padding:16px;background:#fff;color:#17345c;min-width:0}
+.cf-header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cf-header h3{margin:0;font-size:1rem;font-weight:800;color:#17345c}.cf-header time{font-size:.6875rem;color:#687a92}
+.cf-header{cursor:pointer;list-style:none;flex-wrap:nowrap;margin-bottom:0}.cf-header::-webkit-details-marker{display:none}.cf-heading{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;min-width:0;flex:1}.cf-toggle{display:flex;align-items:center;gap:4px;font-size:.6875rem;font-weight:700;color:#536883;white-space:nowrap}.cf-toggle svg{width:16px;height:16px;flex-shrink:0}.card-finance[open] .cf-header{margin-bottom:14px}.card-finance[open] .cf-toggle svg{transform:rotate(180deg)}.card-finance[open] .cf-toggle-closed,.card-finance:not([open]) .cf-toggle-open{display:none}.cf-header:focus-visible{outline:2px solid #2459a2;outline-offset:4px;border-radius:4px}
+.cf-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:6px;margin:0 0 10px}
+.cf-products button{min-width:0;min-height:40px;font:inherit;font-size:.75rem;line-height:1.4;font-weight:700;cursor:pointer;padding:8px 6px;border:1px solid #dce5f0;border-radius:7px;color:#536883;background:#fff;word-break:keep-all}
+.cf-products button[aria-pressed=true]{color:#fff;border-color:#17345c;background:#17345c}
+.cf-desc{font-size:.75rem;color:#546b87;margin:0 0 10px;line-height:1.5;word-break:keep-all}
+.cf-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.cf-filter{display:grid;gap:5px;min-width:0;font-size:.75rem;font-weight:600;color:#536883}.cf-filter:only-child{grid-column:1/-1}.cf-filter select{width:100%;min-width:0;height:40px;border:1px solid #dce5f0;border-radius:7px;padding:0 8px;background:white;color:#17345c;font:inherit;font-size:.8125rem}
+.cf-table{--cf-brand-width:84px;--cf-rate-columns:minmax(0,1fr) minmax(58px,.55fr) minmax(70px,.65fr);border:1px solid #dce5f0;border-radius:9px;overflow:hidden}.cf-table-head,.cf-rate{display:grid;align-items:stretch}.cf-table-head{grid-template-columns:var(--cf-brand-width) var(--cf-rate-columns);background:#eef3fa;font-size:.6875rem;color:#536883;font-weight:700}.cf-rate{grid-template-columns:var(--cf-rate-columns)}.cf-table-head>span,.cf-rate>*{display:flex;align-items:center;min-width:0;padding:9px 6px}.cf-table-head>span:not(:last-child),.cf-rate>*:not(:last-child){border-right:1px solid #dce5f0}.cf-table-head>span{justify-content:center;text-align:center;line-height:1.35;word-break:keep-all}.cf-rate strong{justify-content:center;text-align:center;color:#2459a2;font-size:.875rem;font-variant-numeric:tabular-nums;white-space:normal}.cf-rate>span{word-break:keep-all;overflow-wrap:anywhere}.cf-table-head span:last-child,.cf-rate .cf-cm{color:#18765e}.cf-rate .cf-cm{font-weight:800}
+.cf-note,.cf-foot{font-size:.6875rem;line-height:1.65;color:#657791;margin:5px 0 0;word-break:keep-all}.cf-foot{margin:10px 0 0}.cf-empty{font-size:.75rem;color:#657791;padding:12px;margin:0;line-height:1.6}.card-finance :is(button,select):focus-visible{outline:2px solid #2459a2;outline-offset:2px}
+@media(max-width:380px){.card-finance{padding:12px}.cf-products button{padding:7px 4px}.cf-table{--cf-brand-width:66px;--cf-rate-columns:minmax(0,1fr) minmax(45px,.55fr) minmax(55px,.65fr)}.cf-table-head>span,.cf-rate>*{padding-inline:4px}.cf-rate strong{font-size:.8125rem}}
+
+
+.cf-item{display:grid;grid-template-columns:var(--cf-brand-width) minmax(0,1fr);align-items:stretch;border-top:1px solid #dce5f0}
+.cf-details{min-width:0;display:flex;flex-direction:column;justify-content:center}
+.cf-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;border-right:1px solid #dce5f0;padding:12px 6px}
+.cf-brand-text{width:100%;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:center}
+.cf-name{font-size:.8125rem;font-weight:800;margin:0;color:#17345c;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.cf-brand-sub{font-size:.6875rem;color:#6d7f96;line-height:1.35;word-break:keep-all}
+.cf-card-chip{width:54px;height:34px;border-radius:8px;position:relative;flex:0 0 auto;display:flex;align-items:flex-end;justify-content:flex-start;padding:6px 7px;box-sizing:border-box;color:#fff;font-size:.5rem;font-weight:800;letter-spacing:.02em;box-shadow:0 6px 14px rgba(19,52,92,.14);overflow:hidden}
+.cf-card-chip::before{content:"";position:absolute;left:7px;top:7px;width:10px;height:8px;border-radius:2px;background:rgba(255,255,255,.72)}
+.cf-card-chip::after{content:"";position:absolute;right:-8px;top:-10px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12)}
+.cf-card-chip span{position:relative;z-index:1}
+/* 카드사별 색상은 구분을 위한 디자인이며 공식 카드 이미지는 아닙니다. */
+.cf-card-chip{background:linear-gradient(135deg,#62748e,#354963);width:60px;max-width:100%;height:38px;font-size:.55rem;box-shadow:0 2px 5px rgba(19,52,92,.13)}
+.cf-card-chip[data-brand="HANA"]{background:linear-gradient(135deg,#159a84,#075f55)}
+.cf-card-chip[data-brand="WOORI"]{background:linear-gradient(135deg,#3388de,#1d58a8)}
+.cf-card-chip[data-brand="KB"]{background:linear-gradient(135deg,#ffce42,#d6a31e);color:#463800}
+.cf-card-chip[data-brand="LOTTE"]{background:linear-gradient(135deg,#db5860,#ad2939)}
+.cf-card-chip[data-brand="SHINHAN"]{background:linear-gradient(135deg,#4c6ee6,#2948aa)}
+.cf-card-chip[data-brand="SAMSUNG"]{background:linear-gradient(135deg,#31496f,#162948)}
+.cf-card-chip[data-brand="NH"]{background:linear-gradient(135deg,#3aa36b,#1c7044)}
+.cf-card-chip[data-brand="CAPITAL"]{background:linear-gradient(135deg,#168d75,#095e55)}
+.cf-rate{flex:1;font-size:.75rem;color:#526984;line-height:1.5}
+.cf-rate+.cf-rate{border-top:1px solid #dce5f0}
+.cf-note{border-top:1px solid #dce5f0;margin:0;padding:7px 6px}
+@media(max-width:380px){.cf-card-chip{width:54px;height:34px}}
