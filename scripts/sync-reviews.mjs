@@ -337,12 +337,66 @@ async function clickNextListPage(page, currentPageNo) {
   }, target);
 }
 
+// DOM can temporarily disappear during full navigation or an AJAX board update.
+async function scrollReviewListBottom(page) {
+  const ready = await page.waitForFunction(() => {
+    const body = document.body;
+    const root = document.documentElement;
+    if (!body || !root) return false;
+    window.scrollTo(0, Math.max(body.scrollHeight, root.scrollHeight));
+    return true;
+  }, null, { timeout: 15000 });
+  await ready.dispose();
+}
+
+async function readReviewScrollMetrics(page) {
+  const ready = await page.waitForFunction(() => {
+    const body = document.body;
+    const root = document.documentElement;
+    if (!body || !root) return false;
+    const height = Math.max(body.scrollHeight, root.scrollHeight);
+    return height > 0 ? { height, step: Math.max(600, Math.floor(innerHeight * 0.85)) } : false;
+  }, null, { timeout: 15000 });
+  try { return await ready.jsonValue(); }
+  finally { await ready.dispose(); }
+}
+
+// Use the same visible review-link criteria as collectCurrentPageItems.
+async function waitForReviewList(page, previousIds = []) {
+  const ready = await page.waitForFunction(previous => {
+    if (!document.body || !document.documentElement) return false;
+    const ids = [...document.querySelectorAll('a[href*="bmode=view"][href*="idx="]')]
+      .filter(a => {
+        const style = getComputedStyle(a);
+        const rect = a.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+      })
+      .map(a => (a.getAttribute('href') || '').replace(/&amp;/g, '&').match(/[?&]idx=(\d+)/)?.[1])
+      .filter(Boolean);
+    return ids.length > 0 && (!previous.length || ids.some(id => !previous.includes(id)));
+  }, previousIds, { timeout: 30000 });
+  await ready.dispose();
+}
+
 async function collectBoardOrder(page) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await collectBoardOrderOnce(page);
+    } catch (error) {
+      console.warn(`[목록 재시도 ${attempt}/3] ${error.message} / URL: ${page.url()}`);
+      if (attempt === 3 || /HTTP (?:403|429)\b/.test(error.message)) throw new Error('후기 목록 수집 실패: 기존 파일 유지', { cause: error });
+      await sleep(attempt * 2000);
+    }
+  }
+}
+
+async function collectBoardOrderOnce(page) {
   const ordered = [];
   const seen = new Set();
 
   const listResponse = await page.goto(SOURCE, { waitUntil: 'domcontentloaded', timeout: 45000 });
   if (!listResponse?.ok()) throw new Error(`목록 HTTP ${listResponse?.status() || 'no response'}`);
+  await waitForReviewList(page);
   await page.waitForTimeout(2400);
 
   for (let pageNo = 1; pageNo <= (MODE === 'incremental' ? Math.min(MAX_PAGES, 12) : MAX_PAGES); pageNo++) {
@@ -350,7 +404,7 @@ async function collectBoardOrder(page) {
     await page.waitForTimeout(300);
 
     for (let i = 0; i < 3; i++) {
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await scrollReviewListBottom(page);
       await page.waitForTimeout(500);
     }
 
@@ -358,6 +412,9 @@ async function collectBoardOrder(page) {
     await page.waitForTimeout(300);
 
     const items = await collectCurrentPageItems(page);
+    if (pageNo > 1 && items.length && items.every(item => seen.has(item.id))) {
+      throw new Error(`목록 ${pageNo}페이지에 새 후기 ID가 없습니다`);
+    }
     console.log(`목록 ${pageNo}페이지: ${items.length}건`);
 
     for (const item of items) {
@@ -370,7 +427,7 @@ async function collectBoardOrder(page) {
       });
     }
 
-    if (!items.length) break;
+    if (!items.length) throw new Error(`목록 ${pageNo}페이지에서 후기 요소를 찾지 못했습니다`);
 
     // 올해 연간 구간(연초 3개월에는 전년도 포함)에 도달할 때까지 탐색한다.
     const cutoff = galleryStartDate();
@@ -381,8 +438,10 @@ async function collectBoardOrder(page) {
       break;
     }
 
+    if (pageNo >= (MODE === 'incremental' ? Math.min(MAX_PAGES, 12) : MAX_PAGES)) break;
     const clicked = await clickNextListPage(page, pageNo);
     if (!clicked) break;
+    await waitForReviewList(page, items.map(item => item.id));
     await page.waitForTimeout(1800);
   }
 
@@ -536,10 +595,7 @@ async function parseDetail(page, item) {
       await page.waitForTimeout(attempt === 0 ? 850 : 1200);
 
       // 한 화면 단위로 실제 게시글 끝까지 이동해야 지연 로딩된 사진을 빠뜨리지 않는다.
-      const metrics = await page.evaluate(() => ({
-        height: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight),
-        step: Math.max(600, Math.floor(innerHeight * 0.85))
-      }));
+      const metrics = await readReviewScrollMetrics(page);
       let visited = 0;
       for (let y = 0; y < metrics.height && visited < 80; y += metrics.step, visited++) {
         await page.evaluate(top => window.scrollTo(0, top), y);
