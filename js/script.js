@@ -20352,13 +20352,13 @@ const vehicleCatalog = [
             state.installmentTerm = "";
           }
         }
-        render({ preserveScroll: key === "market" });
+        render({ preserveScroll: key === "market" || state.step === 4 });
 
         if (key === "market") {
           scrollToNextSelection('[data-option-section="brand"]', "start");
         } else if (key === "usage") {
           if (value !== "할부 / 일시불") {
-            scrollToNextSelection("#wizardActions", "end");
+            window.CardFinance.scrollToTop("actions");
           } else {
             window.CardFinance.scrollToTop();
           }
@@ -20378,7 +20378,7 @@ const vehicleCatalog = [
         const value = input.value;
         if (key === "installmentTerm" && value && !installmentTermOptions.includes(value)) return;
         state[key] = value;
-        render();
+        render({ preserveScroll: true });
         document.getElementById(input.id)?.focus({ preventScroll: true });
         window.CardFinance.scrollToTop(key === "rate" ? "installmentTerm" : "");
       });

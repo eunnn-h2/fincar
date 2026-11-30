@@ -64,10 +64,24 @@
     if(e.target.matches?.('.cf-product-nav .cf-products'))updateProductArrows();
   },true);
   let scrollRevision=0;
+  let activeScroll=null;
+  function cancelScroll(){
+    ++scrollRevision;
+    if(!activeScroll)return;
+    window.cancelAnimationFrame(activeScroll.frame);
+    activeScroll.restore();
+    activeScroll=null;
+  }
+  // 사용자가 직접 스크롤하거나 다른 항목을 누르면 자동 이동을 멈춥니다.
+  ['wheel','touchstart','pointerdown'].forEach(type=>window.addEventListener(type,cancelScroll,{passive:true}));
+  window.addEventListener('keydown',event=>{
+    if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))cancelScroll();
+  });
   function scrollToTop(targetSection=''){
+    cancelScroll();
     const revision=++scrollRevision;
-    const align=()=>{
-      if(revision!==scrollRevision)return;
+    const findTarget=()=>{
+      if(targetSection==='actions')return document.querySelector('#wizardActions');
       const section=document.querySelector('[data-option-section="initialCost"]');
       if(!section)return;
       const root=section.querySelector('.card-finance');
@@ -77,15 +91,51 @@
       const termSection=section?.querySelector('[data-option-section="installmentTerm"]');
       const needsTerm=!!termSection && !termSection.querySelector('[data-group="installmentTerm"] button.active') && !termSection.querySelector('select')?.value;
       const requested=targetSection?section?.querySelector(`[data-option-section="${targetSection}"]`):null;
-      const target=needsRate?rateSection:(requested || (needsTerm?termSection:(hasPayment?(root || section):(section.querySelector('legend') || section))));
+      return needsRate?rateSection:(requested || (needsTerm?termSection:(hasPayment?(root || section):(section.querySelector('legend') || section))));
+    };
+    const align=()=>{
+      if(revision!==scrollRevision)return;
+      const target=findTarget();
+      if(!target)return;
       const header=document.querySelector('.wizard-header');
       const headerBottom=Math.max(0,header?.getBoundingClientRect().bottom || 0);
-      window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-headerBottom-8),left:0,behavior:'instant'});
+      const root=document.documentElement;
+      const body=document.body;
+      const start=window.scrollY;
+      const maxScroll=Math.max(0,(document.scrollingElement || root).scrollHeight-window.innerHeight);
+      const destination=Math.min(maxScroll,Math.max(0,start+target.getBoundingClientRect().top-headerBottom-8));
+      const distance=destination-start;
+      if(Math.abs(distance)<2)return;
+      const rootBehavior=root.style.scrollBehavior;
+      const bodyBehavior=body.style.scrollBehavior;
+      root.style.scrollBehavior='auto';
+      body.style.scrollBehavior='auto';
+      const animation={frame:0,restore:()=>{
+        root.style.scrollBehavior=rootBehavior;
+        body.style.scrollBehavior=bodyBehavior;
+      }};
+      activeScroll=animation;
+      const duration=Math.min(1000,Math.max(720,Math.abs(distance)*.8));
+      let startedAt=null;
+      const step=now=>{
+        if(revision!==scrollRevision)return;
+        if(startedAt===null)startedAt=now;
+        const progress=Math.min(1,(now-startedAt)/duration);
+        const eased=progress<.5?4*progress**3:1-(-2*progress+2)**3/2;
+        // 브라우저 기본 smooth 대신 프레임별 위치를 직접 갱신해 이동 시간을 보장합니다.
+        window.scrollTo({top:start+distance*eased,left:0,behavior:'instant'});
+        if(progress<1){
+          animation.frame=window.requestAnimationFrame(step);
+        }else{
+          animation.restore();
+          activeScroll=null;
+        }
+      };
+      animation.frame=window.requestAnimationFrame(step);
     };
-    align();
     updateProductArrows();
+    // 결제 조건 재렌더링과 스크롤 위치 복원이 끝난 뒤 한 번만 이동합니다.
     window.requestAnimationFrame(()=>window.requestAnimationFrame(align));
-    window.setTimeout(align,150);
   }
   window.CardFinance={scrollToTop,render:({payment='',deposit='',term=''}={})=>{
     state.deposit=String(deposit);
