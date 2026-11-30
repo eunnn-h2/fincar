@@ -11952,3 +11952,94 @@ body.option-detail-open {
         margin-left: -9px;
     }
 }
+
+/* 결제 조건: 선수금 비율과 할부기간을 한곳에서 선택 */
+.payment-detail {
+    display: flow-root;
+    min-width: 0;
+    margin: 14px 0 0;
+    padding: 15px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface);
+}
+.payment-detail > legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 0;
+    font-size: var(--font-size-base);
+    line-height: 1.5;
+    font-weight: 800;
+    color: var(--ink);
+}
+.payment-deposit-options,
+.payment-term-options {
+    clear: both;
+    display: grid;
+    min-width: 0;
+}
+.payment-deposit-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+.payment-term-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+.payment-deposit-options button,
+.payment-term-options button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--font-14);
+    font-weight: 600;
+    cursor: pointer;
+}
+.payment-deposit-options button,
+.payment-term-options button {
+    border-color: #dce2e9;
+    background: #fff;
+    color: var(--muted);
+    font-weight: 700;
+}
+.payment-deposit-options button.active,
+.payment-term-options button.active {
+    border: 2px solid var(--blue);
+    background: #edf3ff;
+    color: var(--blue);
+    font-weight: 800;
+    box-shadow: none;
+}
+.payment-deposit-options button:focus-visible,
+.payment-term-options button:focus-visible,
+.payment-other-term select:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+}
+.payment-other-term {
+    margin-top: 12px;
+}
+.payment-other-term select {
+    height: 46px;
+    border-style: dashed;
+    border-color: #c7d4eb;
+    color: var(--muted);
+    font-size: var(--font-13);
+    font-weight: 500;
+}
+@media (max-width: 380px) {
+    .payment-term-options {
+        gap: 5px;
+    }
+    .payment-term-options button {
+        font-size: var(--font-12);
+        white-space: nowrap;
+    }
+}

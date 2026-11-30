@@ -18363,7 +18363,9 @@ const vehicleCatalog = [
   }
 
   const trims = ["전체 모델", "2.5 가솔린", "3.5 가솔린", "3.5 가솔린 AWD"];
-  const rateOptions = ["10%", "20%", "30%", "40%"];
+  const rateOptions = ["0%", "10%", "20%", "30%", "40%", "50%"];
+  const installmentTermOptions = ["2개월", "7개월", "12개월", "24개월", "35개월", "36개월", "48개월", "60개월", "72개월", "120개월"];
+  const primaryInstallmentTerms = ["12개월", "24개월", "36개월", "48개월", "60개월"];
 
   // 사이트에는 제조사 공식 트림명을 그대로 표시하고,
   // 관리자 메일 전송 시에만 한글 보조명을 함께 붙입니다.
@@ -18439,6 +18441,7 @@ const vehicleCatalog = [
     usage: "",
     initialCost: "",
     rate: "",
+    installmentTerm: "",
     subsidyRegion: "",
     customerName: "",
     customerPhone: "",
@@ -19023,6 +19026,7 @@ const vehicleCatalog = [
     state.usage = "";
     state.initialCost = "";
     state.rate = "";
+    state.installmentTerm = "";
     state.subsidyRegion = "";
     state.customerName = "";
     state.customerPhone = "";
@@ -19629,16 +19633,34 @@ const vehicleCatalog = [
               `).join("")}
             </div>
             ${state.initialCost === "선수금" ? `
-            <fieldset class="option-block conditional-block" data-option-section="rate">
-              <legend>${state.initialCost} 비율</legend>
-              <div class="rate-grid" data-group="rate">
+            <fieldset class="payment-detail payment-deposit" data-option-section="rate">
+              <legend>선수금 비율</legend>
+              <div class="payment-deposit-options" data-group="rate" role="group" aria-label="선수금 비율">
                 ${rateOptions.map(value => `
-                  <button class="${state.rate === value ? "active" : ""}" type="button" data-value="${value}">${value}</button>
+                  <button class="${state.rate === value ? "active" : ""}" type="button" data-value="${value}" aria-pressed="${state.rate === value}">${value}</button>
                 `).join("")}
               </div>
             </fieldset>
+            <fieldset class="payment-detail" data-option-section="installmentTerm">
+              <legend>할부기간</legend>
+              <div class="payment-term-options" data-group="installmentTerm" role="group" aria-label="할부기간 (개월)">
+                ${primaryInstallmentTerms.map(value => `
+                  <button class="${state.installmentTerm === value ? "active" : ""}" type="button" data-value="${value}" aria-pressed="${state.installmentTerm === value}">${value}</button>
+                `).join("")}
+              </div>
+              <div class="wizard-select payment-other-term">
+                <select id="otherInstallmentTerm" aria-label="기타 할부기간 선택" data-payment-detail="installmentTerm">
+                  <option value="">기타 기간 선택</option>
+                  ${installmentTermOptions.filter(value => !primaryInstallmentTerms.includes(value)).map(value => `<option value="${value}" ${state.installmentTerm === value ? "selected" : ""}>${value}</option>`).join("")}
+                </select>
+              </div>
+            </fieldset>
             ` : ""}
-            ${state.usage === "할부 / 일시불" ? window.CardFinance.render() : ""}
+            ${(state.initialCost === "선수금" && state.rate) || state.initialCost === "일시불" ? window.CardFinance.render({
+              payment: state.initialCost,
+              deposit: state.initialCost === "선수금" && /^\d/.test(state.rate) ? String(parseInt(state.rate, 10)) : "",
+              term: /^\d/.test(state.installmentTerm) ? String(parseInt(state.installmentTerm, 10)) : ""
+            }) : ""}
           </fieldset>
 
         ` : ""}
@@ -19672,7 +19694,7 @@ const vehicleCatalog = [
                 </details>
               ` : "선택 없음"}</dd>
             </div>
-            <div><dt>이용조건</dt><dd>${state.usage || "상담 후 결정"} · ${state.initialCost || "상담 후 결정"}${state.initialCost === "선수금" && state.rate ? ` ${state.rate}` : ""}</dd></div>
+            <div><dt>이용조건</dt><dd>${state.usage || "상담 후 결정"} · ${state.initialCost || "상담 후 결정"}${state.initialCost === "선수금" && state.rate ? ` ${state.rate}${state.installmentTerm ? ` · 할부기간 ${state.installmentTerm}` : ""}` : ""}</dd></div>
             <div class="discount-rate"><dt>${currentMonth}월 할인율</dt><dd>최대 10%</dd></div>
             <div class="delivery-event" role="group" aria-label="출고이벤트 혜택">
               <dt class="delivery-event__ticket">
@@ -19775,7 +19797,7 @@ const vehicleCatalog = [
       ? pendingText
       : state.initialCost !== "선수금"
         ? state.initialCost
-        : `${state.initialCost}${state.rate ? ` ${state.rate}` : ""}`;
+        : `${state.initialCost}${state.rate ? ` ${state.rate}` : ""}${state.installmentTerm ? ` · 할부기간 ${state.installmentTerm}` : ""}`;
     const subsidyRegionText = isElectricVehicle()
       ? (state.subsidyRegion || pendingText)
       : "해당 없음";
@@ -19845,10 +19867,12 @@ const vehicleCatalog = [
       state.usage = "";
       state.initialCost = "";
       state.rate = "";
+      state.installmentTerm = "";
     }
     if (state.initialCost && !paymentOptions.includes(state.initialCost)) {
       state.initialCost = "";
       state.rate = "";
+      state.installmentTerm = "";
     }
     const preserveScroll = options.preserveScroll === true;
     const preservedScrollY = preserveScroll ? window.scrollY : 0;
@@ -20320,10 +20344,12 @@ const vehicleCatalog = [
           if (key === "usage" && value !== "할부 / 일시불") {
             state.initialCost = "";
             state.rate = "";
+            state.installmentTerm = "";
           }
 
           if (key === "initialCost" && value !== "선수금") {
             state.rate = "";
+            state.installmentTerm = "";
           }
         }
         render({ preserveScroll: key === "market" });
@@ -20339,8 +20365,22 @@ const vehicleCatalog = [
         } else if (key === "initialCost") {
           window.CardFinance.scrollToTop(value === "선수금" ? "rate" : "");
         } else if (key === "rate") {
+          window.CardFinance.scrollToTop("installmentTerm");
+        } else if (key === "installmentTerm") {
           window.CardFinance.scrollToTop();
         }
+      });
+    });
+
+    content.querySelectorAll("[data-payment-detail]").forEach(input => {
+      input.addEventListener("change", () => {
+        const key = input.dataset.paymentDetail;
+        const value = input.value;
+        if (key === "installmentTerm" && value && !installmentTermOptions.includes(value)) return;
+        state[key] = value;
+        render();
+        document.getElementById(input.id)?.focus({ preventScroll: true });
+        window.CardFinance.scrollToTop(key === "rate" ? "installmentTerm" : "");
       });
     });
 
@@ -20773,6 +20813,7 @@ const vehicleCatalog = [
     state.usage = "";
     state.initialCost = "";
     state.rate = "";
+    state.installmentTerm = "";
     state.subsidyRegion = "";
     state.customerName = "";
     state.customerPhone = "";
@@ -21021,6 +21062,7 @@ const vehicleCatalog = [
       state.usage = "상담 후 결정";
       state.initialCost = "";
       state.rate = "";
+      state.installmentTerm = "";
     }
 
     // 중간 화면은 표시하지 않고 이력만 남겨 모바일 뒤로가기도 한 단계씩 이동합니다.
@@ -21101,6 +21143,10 @@ const vehicleCatalog = [
       }
       if (state.initialCost === "선수금" && !state.rate) {
         showValidation(`${state.initialCost} 비율을 선택해 주세요.`);
+        return false;
+      }
+      if (state.initialCost === "선수금" && !state.installmentTerm) {
+        showValidation("할부기간을 선택해 주세요.");
         return false;
       }
       return true;
@@ -21195,7 +21241,8 @@ const vehicleCatalog = [
       initialCostType: state.initialCost || pendingText,
       initialCostRate: !state.initialCost || state.initialCost !== "선수금"
         ? "해당 없음"
-        : (state.rate || pendingText),
+        : `${state.rate || pendingText}${state.installmentTerm ? ` · 할부기간 ${state.installmentTerm}` : ""}`,
+      installmentTerm: state.initialCost === "선수금" ? (state.installmentTerm || pendingText) : "해당 없음",
       annualMileage: "해당 없음",
 
       // Apps Script의 data.subsidyRegion과 동일한 필드명으로 전송합니다.
@@ -21252,6 +21299,7 @@ const vehicleCatalog = [
       usageType: payload.usageType || "",
       initialCostType: payload.initialCostType || "",
       initialCostRate: payload.initialCostRate || "",
+      installmentTerm: payload.installmentTerm || "",
       annualMileage: payload.annualMileage || "",
       subsidyRegion: payload.subsidyRegion || "",
       customerName: payload.customerName || "",

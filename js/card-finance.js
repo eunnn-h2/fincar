@@ -1,4 +1,4 @@
-/* 고객용 금융조건 조회: 견적 선택값 및 전송 데이터와 독립적으로 동작 */
+/* 고객용 금융조건 조회: 결제 조건의 선수금 비율·할부기간으로 금리를 조회 */
 (() => {
   const data = window.FinanceData;
   const groups = {
@@ -12,7 +12,7 @@
     'business-installment': { title:'법인할부', products:['business-normal'] },
     'business-cashback': { title:'법인캐시백', products:['business-cashback'] }
   };
-  const state = { category:'personal-installment', product:'normal', term:'', deposit:'', amount:'', expanded:true };
+  const state = { category:'personal-installment', product:'normal', term:'', deposit:'', amount:'', payment:'', expanded:true };
   const fmt = n => Number(n).toLocaleString('ko-KR');
   const select = (id,label,values) => `<label class="cf-filter"><span>${label}</span><select data-cf-filter="${id}">${values.map(([v,t])=>`<option value="${v}" ${String(v)===state[id]?'selected':''}>${t}</option>`).join('')}</select><svg class="cf-filter-chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></label>`;
   const condition = rate => {
@@ -47,8 +47,7 @@
     return `<div class="cf-controls"><div class="cf-products cf-categories" role="group" aria-label="금융 분류">${Object.entries(categories).map(([id,c])=>`<button type="button" data-cf-category="${id}" aria-pressed="${state.category===id}">${c.title}</button>`).join('')}</div>
       ${category.products.length>1?`<div class="cf-product-nav"><button type="button" class="cf-product-arrow" data-cf-slide="-1" aria-label="이전 상품 보기" disabled><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m10 3-5 5 5 5"/></svg></button><div class="cf-products" role="group" aria-label="개인할부 상품 종류">${category.products.map(id=>`<button type="button" data-cf-product="${id}" aria-pressed="${state.product===id}">${groups[id].title}</button>`).join('')}</div><button type="button" class="cf-product-arrow" data-cf-slide="1" aria-label="다음 상품 보기"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div>`:''}
       <p class="cf-desc">${group.description}</p>
-      <p class="cf-filter-hint">${cash?'결제금액을':'선수금·할부기간을'} 눌러 조건을 선택하세요.</p>
-      <div class="cf-filters">${cash?select('amount','결제금액',[['','전체 금액'],[100,'100만원'],[300,'300만원'],[500,'500만원'],[1000,'1,000만원'],[2000,'2,000만원'],[3000,'3,000만원'],[5000,'5,000만원']]):select('deposit','선수금',[['','전체'],[0,'0% (무선수)'],[10,'10%'],[20,'20%'],[30,'30%'],[40,'40%'],[50,'50%']])+select('term','할부기간',[['','전체'],[2,'2개월'],[7,'7개월'],[12,'12개월'],[24,'24개월'],[35,'35개월'],[36,'36개월'],[48,'48개월'],[60,'60개월'],[72,'72개월'],[120,'120개월']])}</div>
+      ${cash?`<p class="cf-filter-hint">결제금액을 눌러 조건을 선택하세요.</p><div class="cf-filters">${select('amount','결제금액',[['','전체 금액'],[100,'100만원'],[300,'300만원'],[500,'500만원'],[1000,'1,000만원'],[2000,'2,000만원'],[3000,'3,000만원'],[5000,'5,000만원']])}</div>`:`<p class="cf-filter-hint">${[state.deposit!==''?`선수금 ${state.deposit}%`:'',state.term?`${state.term}개월`:''].filter(Boolean).join(' · ') || '전체 할부 조건'} 기준</p>`}
       </div><div class="cf-table${cash?' cf-table-cashback':''}" role="table" aria-label="금융사별 조건 비교"><div class="cf-table-head" role="row"><span role="columnheader">금융사</span><span role="columnheader">적용 조건</span><span role="columnheader">${cash?'캐시백':'연 금리'}</span></div>
       ${filtered.length?filtered.map(item=>`<div class="cf-item" role="rowgroup">${brandHeader(item)}<div class="cf-details">${item.rates.map(r=>`<div class="cf-rate" role="row"><span role="cell">${condition(r)}</span><strong role="cell">${rateText(r.r)}</strong></div>`).join('')}${item.note?`<p class="cf-note">※ ${item.note}</p>`:''}</div></div>`).join(''):'<p class="cf-empty" role="status">원본 조건표에 해당하는 조건이 없습니다. 상담을 통해 확인해 주세요.</p>'}</div>
       `;
@@ -69,14 +68,16 @@
     const revision=++scrollRevision;
     const align=()=>{
       if(revision!==scrollRevision)return;
-      const root=document.querySelector('.card-finance');
-      if(!root)return;
-      const section=root.closest('[data-option-section="initialCost"]');
+      const section=document.querySelector('[data-option-section="initialCost"]');
+      if(!section)return;
+      const root=section.querySelector('.card-finance');
       const hasPayment=!!section?.querySelector('[data-group="initialCost"] button.active');
       const rateSection=section?.querySelector('[data-option-section="rate"]');
       const needsRate=!!rateSection && !rateSection.querySelector('[data-group="rate"] button.active');
+      const termSection=section?.querySelector('[data-option-section="installmentTerm"]');
+      const needsTerm=!!termSection && !termSection.querySelector('[data-group="installmentTerm"] button.active') && !termSection.querySelector('select')?.value;
       const requested=targetSection?section?.querySelector(`[data-option-section="${targetSection}"]`):null;
-      const target=needsRate?rateSection:(requested || (hasPayment?root:(section?.querySelector('legend') || root)));
+      const target=needsRate?rateSection:(requested || (needsTerm?termSection:(hasPayment?(root || section):(section.querySelector('legend') || section))));
       const header=document.querySelector('.wizard-header');
       const headerBottom=Math.max(0,header?.getBoundingClientRect().bottom || 0);
       window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-headerBottom-8),left:0,behavior:'instant'});
@@ -86,7 +87,16 @@
     window.requestAnimationFrame(()=>window.requestAnimationFrame(align));
     window.setTimeout(align,150);
   }
-  window.CardFinance={scrollToTop,render:()=>{
+  window.CardFinance={scrollToTop,render:({payment='',deposit='',term=''}={})=>{
+    state.deposit=String(deposit);
+    state.term=String(term);
+    if(state.payment!==payment){
+      state.payment=payment;
+      const business=state.category.startsWith('business-');
+      state.category=`${business?'business':'personal'}-${payment==='일시불'?'cashback':'installment'}`;
+      state.product=categories[state.category].products[0];
+      state.amount='';
+    }
     window.requestAnimationFrame(updateProductArrows);
     return `<details class="card-finance" aria-label="할부금융 조건표" ${state.expanded?'open':''}><summary class="cf-header"><div class="cf-heading"><h3>할부금융 조건표</h3><time datetime="${data.date}">${data.date.replace(/-/g,'.')} 기준</time></div><span class="cf-toggle"><span class="cf-toggle-open">접기</span><span class="cf-toggle-closed">펼치기</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></span></summary><div class="cf-body">${body()}</div></details>`;
   }};
@@ -148,7 +158,7 @@
       if(state.category!==c.dataset.cfCategory){
         state.category=c.dataset.cfCategory;
         state.product=categories[state.category].products[0];
-        state.term=state.deposit=state.amount='';
+        state.amount='';
         refresh(c,`[data-cf-category="${state.category}"]`);
       }else{
         scrollToTop();
@@ -159,7 +169,7 @@
     if(!p || !categories[state.category].products.includes(p.dataset.cfProduct))return;
     if(state.product!==p.dataset.cfProduct){
       state.product=p.dataset.cfProduct;
-      state.term=state.deposit=state.amount='';
+      state.amount='';
       refresh(p,`[data-cf-product="${state.product}"]`);
     }else{
       scrollToTop();
