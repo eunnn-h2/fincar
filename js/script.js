@@ -19628,10 +19628,7 @@ const vehicleCatalog = [
                 <button class="${state.initialCost === value ? "active" : ""}" type="button" data-value="${value}">${value}</button>
               `).join("")}
             </div>
-            ${state.usage === "할부 / 일시불" ? window.CardFinance.render() : ""}
-          </fieldset>
-
-          ${state.initialCost === "선수금" ? `
+            ${state.initialCost === "선수금" ? `
             <fieldset class="option-block conditional-block" data-option-section="rate">
               <legend>${state.initialCost} 비율</legend>
               <div class="rate-grid" data-group="rate">
@@ -19640,7 +19637,9 @@ const vehicleCatalog = [
                 `).join("")}
               </div>
             </fieldset>
-          ` : ""}
+            ` : ""}
+            ${state.usage === "할부 / 일시불" ? window.CardFinance.render() : ""}
+          </fieldset>
 
         ` : ""}
 
@@ -20338,7 +20337,7 @@ const vehicleCatalog = [
             window.CardFinance.scrollToTop();
           }
         } else if (key === "initialCost") {
-          window.CardFinance.scrollToTop();
+          window.CardFinance.scrollToTop(value === "선수금" ? "rate" : "");
         } else if (key === "rate") {
           window.CardFinance.scrollToTop();
         }

@@ -64,15 +64,21 @@
     if(e.target.matches?.('.cf-product-nav .cf-products'))updateProductArrows();
   },true);
   let scrollRevision=0;
-  function scrollToTop(){
+  function scrollToTop(targetSection=''){
     const revision=++scrollRevision;
     const align=()=>{
       if(revision!==scrollRevision)return;
       const root=document.querySelector('.card-finance');
       if(!root)return;
+      const section=root.closest('[data-option-section="initialCost"]');
+      const hasPayment=!!section?.querySelector('[data-group="initialCost"] button.active');
+      const rateSection=section?.querySelector('[data-option-section="rate"]');
+      const needsRate=!!rateSection && !rateSection.querySelector('[data-group="rate"] button.active');
+      const requested=targetSection?section?.querySelector(`[data-option-section="${targetSection}"]`):null;
+      const target=needsRate?rateSection:(requested || (hasPayment?root:(section?.querySelector('legend') || root)));
       const header=document.querySelector('.wizard-header');
       const headerBottom=Math.max(0,header?.getBoundingClientRect().bottom || 0);
-      window.scrollTo({top:Math.max(0,window.scrollY+root.getBoundingClientRect().top-headerBottom-8),left:0,behavior:'instant'});
+      window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-headerBottom-8),left:0,behavior:'instant'});
     };
     align();
     updateProductArrows();
@@ -83,7 +89,7 @@
     window.requestAnimationFrame(updateProductArrows);
     return `<details class="card-finance" aria-label="할부금융 조건표" ${state.expanded?'open':''}><summary class="cf-header"><div class="cf-heading"><h3>할부금융 조건표</h3><time datetime="${data.date}">${data.date.replace(/-/g,'.')} 기준</time></div><span class="cf-toggle"><span class="cf-toggle-open">접기</span><span class="cf-toggle-closed">펼치기</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></span></summary><div class="cf-body">${body()}</div></details>`;
   }};
-  document.addEventListener('toggle',e=>{if(e.target.matches('details.card-finance')){state.expanded=e.target.open;if(e.target.isConnected)scrollToTop();}},true);
+  document.addEventListener('toggle',e=>{if(e.target.matches('details.card-finance')){const changed=state.expanded!==e.target.open;state.expanded=e.target.open;if(changed && e.target.isConnected)scrollToTop();}},true);
   function refresh(el,focusSelector){
     const root=el.closest('.card-finance');
     const productScroll=root.querySelector('.cf-products:not(.cf-categories)')?.scrollLeft || 0;
