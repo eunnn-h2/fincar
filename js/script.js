@@ -21020,9 +21020,22 @@ const vehicleCatalog = [
   });
 
   function moveToConsultStep() {
-    // 1·2단계에서 바로 견적 신청을 선택하면 정보입력 단계로 이동합니다.
-    // 선택하지 않은 항목은 STEP 05 요약에서 "상담 후 결정"으로 표시합니다.
-    navigateWizardStep(5);
+    // 바로 신청으로 건너뛴 이용 방식은 실제 선택값도 상담 후 결정으로 저장합니다.
+    if (!state.usage) {
+      state.usage = "상담 후 결정";
+      state.initialCost = "";
+      state.rate = "";
+    }
+
+    // 중간 화면은 표시하지 않고 이력만 남겨 모바일 뒤로가기도 한 단계씩 이동합니다.
+    state.maxReachedStep = 5;
+    rememberWizardStep();
+    while (state.step < 5) {
+      state.step += 1;
+      recordWizardStep();
+    }
+    render();
+    scrollToEstimate();
   }
 
   function validateCurrentStep() {
@@ -21314,7 +21327,7 @@ const vehicleCatalog = [
   });
 
   document.getElementById("mobileEstimateButton")?.addEventListener("click", () => {
-    if (state.step === 5 || state.submitted) {
+    if (state.submitted) {
       scrollToEstimate();
       return;
     }
