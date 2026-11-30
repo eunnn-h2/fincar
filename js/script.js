@@ -20335,16 +20335,12 @@ const vehicleCatalog = [
           if (value === "상담 후 결정") {
             scrollToNextSelection("#wizardActions", "end");
           } else {
-            scrollToNextSelection('[data-option-section="initialCost"]');
+            window.CardFinance.scrollToTop();
           }
         } else if (key === "initialCost") {
-          scrollToNextSelection(
-            value !== "선수금"
-              ? "#wizardActions"
-              : '[data-option-section="rate"]'
-          );
+          window.CardFinance.scrollToTop();
         } else if (key === "rate") {
-          scrollToNextSelection("#wizardActions", "end");
+          window.CardFinance.scrollToTop();
         }
       });
     });

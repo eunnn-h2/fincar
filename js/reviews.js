@@ -5,7 +5,7 @@
   if (!section || !carousel || !track) return;
 
   const SOURCE = 'https://www.agautoplan.com/review';
-  const READER_PREFIX = 'https://r.jina.ai/';
+  const CENTRAL_FEED = 'domestic';
   // 후기 분류는 메이커 + 국내/수입 차종명을 함께 검사합니다.
   // 차종명이 단독으로 나오는 E200, 아토3, 모델Y 등의 후기에도 적용합니다.
   function reviewMarket(review = {}) {
@@ -1042,169 +1042,6 @@
     });
   }
 
-  function extractIds(text = '') {
-    const ids = new Set();
-    const decoded = String(text).replace(/&amp;/g, '&').replace(/\\u0026/g, '&');
-    for (const m of decoded.matchAll(/[?&]idx=(\d+)/g)) ids.add(m[1]);
-    for (const m of decoded.matchAll(/idx%3D(\d+)/gi)) ids.add(m[1]);
-    return [...ids];
-  }
-
-  function extractLabel(text, label) {
-    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = String(text).match(new RegExp(`${escaped}\\s*[:：]\\s*([^\\n]{1,180})`, 'i'));
-    return match ? match[1].replace(/[*_#]/g, '').trim() : '';
-  }
-
-  function findTitle(text = '') {
-    const lines = String(text).split(/\n+/).map(line => line.replace(/^#+\s*/, '').replace(/\*\*/g, '').trim());
-    return lines.find(line => /출고\s*후기입니다\.?$/i.test(line)) || '';
-  }
-
-  function readerUrl(url) {
-    return `${READER_PREFIX}${url}`;
-  }
-
-  // 실제 아임웹 목록 페이지는 page=N이 별도 쿼리로 붙는다.
-  function baseBoardQuery() {
-    return btoa(unescape(encodeURIComponent('a:1:{s:12:"keyword_type";s:3:"all";}')));
-  }
-
-  function sourceListUrl(pageNumber = 1) {
-    const page = Math.max(1, Number(pageNumber) || 1);
-    return `${SOURCE}/?page=${page}&q=${encodeURIComponent(baseBoardQuery())}&t=board`;
-  }
-
-  async function fetchText(url, timeoutMs = 9000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(url, { cache: 'no-store', signal: controller.signal, headers: { Accept: 'text/plain,text/markdown,*/*' } });
-      if (!response.ok) return '';
-      return await response.text();
-    } catch {
-      return '';
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  function parseSourceReview(id, text) {
-    const title = findTitle(text);
-    const dateMatch = String(text).match(/20\d{2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*\d{1,2}/) || String(text).match(/20\d{2}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일/);
-    const date = dateMatch ? formatReviewDate(dateMatch[0]).replace(/\./g, '-') : '';
-    const model = extractLabel(text, '차량 모델명') || title.replace(/\s*출고\s*후기입니다\.?$/i, '').trim();
-    const brand = detectBrand(`${title}\n${model}\n${text}`);
-    if (!title || !date) return null;
-    return {
-      id: String(id), title, brand, model,
-      manager: extractLabel(text, '담당자'), color: extractLabel(text, '색상'), method: extractLabel(text, '진행 방식'),
-      date, image: '', url: `${SOURCE}/?bmode=view&idx=${id}`
-    };
-  }
-
-  function readSourceCache() {
-    try {
-      const raw = sessionStorage.getItem(SOURCE_CACHE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!parsed?.savedAt || Date.now() - parsed.savedAt > SOURCE_CACHE_TTL) return [];
-      return Array.isArray(parsed.reviews) ? parsed.reviews : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function writeSourceCache(reviews) {
-    try {
-      sessionStorage.setItem(SOURCE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), reviews }));
-    } catch { /* storage 사용 불가 환경은 무시 */ }
-  }
-
-  async function discoverSourceReviews(seedItems = []) {
-    const cached = prepareReviews(readSourceCache());
-    if (cached.length >= MIN_LOCAL_REVIEWS) return cached;
-
-    const ids = new Set();
-    for (const review of seedItems) {
-      const id = String(review?.id || review?.url?.match(/[?&]idx=(\d+)/)?.[1] || '');
-      if (id) ids.add(id);
-    }
-
-    // 최신 1페이지부터 실제 아임웹 q 페이지네이션을 순서대로 읽는다.
-    // 오래된 &page=N 주소를 사용하면 같은 과거 구간만 반복해서 읽는 문제가 생긴다.
-    const listTasks = [];
-    for (let page = 1; page <= SOURCE_LIST_PAGES; page += 1) {
-      const fresh = `${sourceListUrl(page)}&review_sync=${Date.now()}_${page}`;
-      listTasks.push(fetchText(readerUrl(fresh), 12000));
-    }
-    // 1페이지 스킨/리다이렉트 대응용 루트 주소도 한 번 확인한다.
-    listTasks.push(fetchText(readerUrl(`${SOURCE}/?review_sync=${Date.now()}`), 12000));
-
-    const listTexts = await Promise.all(listTasks);
-    listTexts.forEach(text => extractIds(text).forEach(id => ids.add(id)));
-
-    // ID가 적게 잡힌 경우, 이미 알고 있는 상세글에서 이전/다음 게시글 링크를 연쇄적으로 확장한다.
-    const queue = [...ids].sort((a, b) => Number(b) - Number(a));
-    const visited = new Set();
-    const collected = new Map();
-    let cursor = 0;
-
-    while (cursor < queue.length && visited.size < SOURCE_MAX_DETAIL_FETCHES && collected.size < MAX_REVIEWS) {
-      const batch = [];
-      while (cursor < queue.length && batch.length < 5 && visited.size + batch.length < SOURCE_MAX_DETAIL_FETCHES) {
-        const id = queue[cursor++];
-        if (!id || visited.has(id)) continue;
-        visited.add(id);
-        batch.push(id);
-      }
-      if (!batch.length) continue;
-
-      const pages = await Promise.all(batch.map(id => fetchText(readerUrl(`${SOURCE}/?bmode=view&idx=${id}&t=board`), 10000)));
-      pages.forEach((text, index) => {
-        const id = batch[index];
-        if (!text) return;
-        extractIds(text).forEach(linkedId => {
-          if (!visited.has(linkedId) && !ids.has(linkedId)) {
-            ids.add(linkedId);
-            queue.push(linkedId);
-          }
-        });
-        const parsed = parseSourceReview(id, text);
-        if (parsed) collected.set(reviewKey(parsed), parsed);
-      });
-    }
-
-    const merged = prepareReviews([...seedItems, ...collected.values()]);
-    if (merged.length) writeSourceCache(merged);
-    return merged;
-  }
-
-  async function refreshFromSource(localItems, renderLocalIfUnchanged = false) {
-    if (sourceRefreshStarted) return;
-    sourceRefreshStarted = true;
-    try {
-      const sourceReviews = await discoverSourceReviews(localItems);
-      const merged = prepareReviews([...(localItems || []), ...sourceReviews]);
-      const before = prepareReviews(localItems || []);
-      const beforeSignature = before.slice(0, 8).map(item => `${item.id}:${item.date}`).join('|');
-      const afterSignature = merged.slice(0, 8).map(item => `${item.id}:${item.date}`).join('|');
-
-      // 개수가 같더라도 더 최신 글이 발견되면 반드시 다시 그린다.
-      if (merged.length !== before.length || beforeSignature !== afterSignature) {
-        renderReviewList(merged);
-      } else if (renderLocalIfUnchanged && before.length) {
-        renderReviewList(before);
-      }
-    } catch (error) {
-      console.warn('오토지니 후기 원본 보충을 건너뜁니다.', error);
-      if (renderLocalIfUnchanged) {
-        const fallback = prepareReviews(localItems || []);
-        if (fallback.length) renderReviewList(fallback);
-      }
-    }
-  }
-
   function validateReviewArchive(payload) {
     if (!payload || !Array.isArray(payload.reviews) || !payload.reviews.length) return null;
     const items = payload.reviews;
@@ -1261,30 +1098,64 @@
     return true;
   }
 
+  function detailQuality(r = {}) {
+    const html = String(r.articleHtml || '');
+    const text = html.replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/gi,'').replace(/\s/g,'').length;
+    const images = [...html.matchAll(/<img\b[^>]*?\bsrc\s*=\s*["']https?:\/\//gi)].length;
+    const blocks = Array.isArray(r.contentBlocks) ? r.contentBlocks : [];
+    return { original: Boolean(text || images), text: text || String(r.body || '').trim().length || blocks.filter(b=>b?.type==='text').map(b=>b.text||'').join('').length,
+      images: images || Math.max(Array.isArray(r.images) ? r.images.length : 0, blocks.filter(b=>b?.type==='image').length, r.image ? 1 : 0), verified: r.detailVerified?.version === 3 };
+  }
+  function preferReview(old, next, preferNext = false) {
+    if (!old) return next;
+    const a=detailQuality(old), b=detailQuality(next);
+    if (a.original && !b.original) return old;
+    if (!a.original && b.original) return next;
+    if (b.text >= a.text && b.images >= a.images && (b.text > a.text || b.images > a.images || (!a.verified && b.verified) || preferNext && (b.verified || !a.verified))) return next;
+    return old;
+  }
+
+  function mergeReviewArchives(old, incoming) {
+    if (!old) return incoming;
+    if (!incoming) return old;
+    const nextIsNewer = archiveRevision(incoming) >= archiveRevision(old);
+    const map = new Map(old.reviews.map(r => [String(r.id), r]));
+    for (const r of incoming.reviews) {
+      const id=String(r.id);
+      map.set(id, preferReview(map.get(id),r,nextIsNewer));
+    }
+    // Prefer the newer archive's original ordering for posts on the same date.
+    const order = [...new Set([...(nextIsNewer ? incoming.reviews : old.reviews), ...(nextIsNewer ? old.reviews : incoming.reviews)].map(r=>String(r.id)))];
+    const reviews=order.map(id=>map.get(id)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    return {source:SOURCE, generatedAt:nextIsNewer?incoming.generatedAt:old.generatedAt, order:'date-descending-archive-order-for-ties',count:reviews.length,reviews};
+  }
+
+  async function fetchReviewArchive(url, shared = false) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(url, {cache:'no-cache', signal:controller.signal});
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const raw=await response.json();
+      if (shared && (raw?.schema!=='autogenie-central-v1'||raw.feed!==CENTRAL_FEED)) throw new Error('중앙 후기 피드 형식 또는 분류 불일치');
+      // Empty feed never clears the existing site archive.
+      return validateReviewArchive(raw);
+    } finally { clearTimeout(timer); }
+  }
+
   async function loadReviews() {
-    // 네트워크 요청을 기다리지 않고, 현재 배포본 또는 더 최신의 마지막 정상 아카이브부터 표시합니다.
+    // Central feed does not scrape the board. Existing deployed data remains a backup.
     const embedded = readEmbeddedReviewArchive();
     const cached = readLastGoodReviewArchive();
-    const first = cached && (!embedded || archiveRevision(cached) > archiveRevision(embedded)) ? cached : embedded;
-    const second = first === cached ? embedded : cached;
-    if (!applyReviewArchive(first) && !applyReviewArchive(second)) {
-      renderReviewList(FALLBACK_REVIEWS);
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    try {
-      const response = await fetch(`data/reviews.json?v=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = validateReviewArchive(await response.json());
-      if (!payload) throw new Error('유효하지 않은 후기 아카이브');
-      // 성공한 최신 데이터만 교체. 같은 내용이면 Swiper와 현재 카드를 유지합니다.
-      applyReviewArchive(payload);
-    } catch (error) {
-      console.warn('후기 갱신 실패: 기존 정상 후기를 유지합니다.', error);
-    } finally {
-      clearTimeout(timer);
-    }
+    let current = mergeReviewArchives(embedded,cached);
+    if (!applyReviewArchive(current)) renderReviewList(FALLBACK_REVIEWS);
+    const base = String(window.AUTOGENIE_REVIEW_FEED_BASE || '').trim();
+    const local = fetchReviewArchive('data/reviews.json').catch(error=>{console.warn('로컬 후기 갱신 실패',error);return null;});
+    const shared = /^https:\/\//i.test(base) ? fetchReviewArchive(`${base.replace(/\/+$/,'')}/${CENTRAL_FEED}.json`,true).catch(error=>{console.warn('중앙 후기 갱신 실패: 기존 후기 유지',error);return null;}) : Promise.resolve(null);
+    const [localArchive, sharedArchive] = await Promise.all([local,shared]);
+    current=mergeReviewArchives(current,localArchive);
+    current=mergeReviewArchives(current,sharedArchive);
+    if(current) applyReviewArchive(current);
   }
 
   document.addEventListener('click', event => {

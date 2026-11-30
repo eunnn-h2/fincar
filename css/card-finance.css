@@ -1,4 +1,5 @@
-/* 금융 조건표: 고객 유형 선택 및 요약 없이 상품별 바로 비교 */
+/* 금융 조건표: 개인·법인 및 할부·캐시백 분류 후 상품별 비교 */
+body:has(.card-finance){overflow-anchor:none}
 .card-finance{margin:18px 0 0;border:1px solid #dce5f4;border-radius:16px;padding:16px;background:#fff;color:#17345c;min-width:0}
 .cf-header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .cf-header h3{margin:0;font-size:1rem;font-weight:800;color:#17345c}.cf-header time{font-size:.6875rem;color:#687a92}
@@ -6,7 +7,13 @@
 .cf-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:6px;margin:0 0 10px}
 .cf-products button{min-width:0;min-height:40px;font:inherit;font-size:.75rem;line-height:1.4;font-weight:700;cursor:pointer;padding:8px 6px;border:1px solid #dce5f0;border-radius:7px;color:#536883;background:#fff;word-break:keep-all}
 .cf-products button[aria-pressed=true]{color:#fff;border-color:#17345c;background:#17345c}
+.cf-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 14px}
+.cf-categories button{min-width:0;min-height:44px;font:inherit;font-size:.8125rem;line-height:1.4;font-weight:800;cursor:pointer;padding:8px 4px;border:1px solid #dce5f0;border-radius:7px;color:#536883;background:#fff;word-break:keep-all}
+.cf-categories button[aria-pressed=true]{color:#fff;border-color:#17345c;background:#17345c}
+@media(max-width:480px){.cf-categories{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cf-desc{font-size:.75rem;color:#546b87;margin:0 0 10px;line-height:1.5;word-break:keep-all}
+.cf-amount-range{display:flex;flex-direction:column}.cf-amount-range>span{white-space:nowrap}
+.cf-rate>span{justify-content:center;text-align:center}
 .cf-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}.cf-filter{display:grid;gap:5px;min-width:0;font-size:.75rem;font-weight:600;color:#536883}.cf-filter:only-child{grid-column:1/-1}.cf-filter select{width:100%;min-width:0;height:40px;border:1px solid #dce5f0;border-radius:7px;padding:0 8px;background:white;color:#17345c;font:inherit;font-size:.8125rem}
 .cf-table{--cf-brand-width:84px;--cf-rate-columns:minmax(0,1fr) minmax(58px,.55fr) minmax(70px,.65fr);border:1px solid #dce5f0;border-radius:9px;overflow:hidden}.cf-table-head,.cf-rate{display:grid;align-items:stretch}.cf-table-head{grid-template-columns:var(--cf-brand-width) var(--cf-rate-columns);background:#eef3fa;font-size:.6875rem;color:#536883;font-weight:700}.cf-rate{grid-template-columns:var(--cf-rate-columns)}.cf-table-head>span,.cf-rate>*{display:flex;align-items:center;min-width:0;padding:9px 6px}.cf-table-head>span:not(:last-child),.cf-rate>*:not(:last-child){border-right:1px solid #dce5f0}.cf-table-head>span{justify-content:center;text-align:center;line-height:1.35;word-break:keep-all}.cf-rate strong{justify-content:center;text-align:center;color:#2459a2;font-size:.875rem;font-variant-numeric:tabular-nums;white-space:normal}.cf-rate>span{word-break:keep-all;overflow-wrap:anywhere}.cf-table-head span:last-child,.cf-rate .cf-cm{color:#18765e}.cf-rate .cf-cm{font-weight:800}
 .cf-note,.cf-foot{font-size:.6875rem;line-height:1.65;color:#657791;margin:5px 0 0;word-break:keep-all}.cf-foot{margin:10px 0 0}.cf-empty{font-size:.75rem;color:#657791;padding:12px;margin:0;line-height:1.6}.card-finance :is(button,select):focus-visible{outline:2px solid #2459a2;outline-offset:2px}
