@@ -84,10 +84,12 @@ jobs:
           fs.writeFileSync('index.html', html.replace(marker, (_, open, close) => open + snapshot + close), 'utf8');
           console.log(`Embedded ${reviews.length} verified reviews in the same Pages artifact.`);
           NODE
+      - name: Validate vehicle finance coverage and references
+        run: node scripts/check-naver-finance.mjs
       - name: Exclude repository-only files from published website
         shell: bash
         run: |
-          rm -rf .git .github scripts analytics
+          rm -rf .git .github scripts analytics .finance-research
           rm -f .gitignore
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

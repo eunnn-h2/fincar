@@ -11953,93 +11953,163 @@ body.option-detail-open {
     }
 }
 
-/* 결제 조건: 선수금 비율과 할부기간을 한곳에서 선택 */
-.payment-detail {
-    display: flow-root;
-    min-width: 0;
-    margin: 14px 0 0;
-    padding: 15px;
-    border: 0;
-    border-radius: 14px;
+/* 결제 조건: 금액 입력과 할부 개월 수 선택 */
+.payment-tabs.segment-control {
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
     background: var(--surface);
 }
-.payment-detail > legend {
-    float: left;
-    width: 100%;
-    margin: 0 0 12px;
-    padding: 0;
-    font-size: var(--font-size-base);
-    line-height: 1.5;
-    font-weight: 800;
+.payment-tabs.segment-control button {
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    box-shadow: none;
+}
+.payment-tabs.segment-control button.active {
+    background: var(--white, white);
     color: var(--ink);
+    box-shadow: 0 1px 4px var(--line);
 }
-.payment-deposit-options,
-.payment-term-options {
-    clear: both;
+.payment-entry {
+    padding: 20px 0 0;
+}
+.payment-period {
+    position: relative;
     display: grid;
-    min-width: 0;
+    grid-template-columns: minmax(70px, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
 }
-.payment-deposit-options {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
+.payment-period::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
 }
-.payment-term-options {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
+.payment-period label {
+    color: var(--muted);
+    font-size: var(--font-14);
 }
-.payment-deposit-options button,
-.payment-term-options button {
-    box-sizing: border-box;
-    min-width: 0;
+.payment-period select {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
     min-height: 44px;
-    padding: 0 2px;
-    border: 1px solid transparent;
-    border-radius: 11px;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 40px 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white, white);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+}
+.payment-amount-row {
+    display: grid;
+    grid-template-columns: minmax(70px, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.payment-amount-row > label {
+    color: var(--muted);
+    font-size: var(--font-14);
+}
+.payment-amount-controls {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+}
+.payment-amount-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white, white);
+}
+.payment-amount-field > span {
+    flex-shrink: 0;
+    font-size: var(--font-14);
+}
+.payment-amount-field .payment-amount-placeholder {
+    position: absolute;
+    left: 12px;
+    color: var(--muted);
+    font-size: var(--font-12);
+    pointer-events: none;
+}
+.payment-amount-placeholder[hidden] {
+    display: none;
+}
+.payment-amount-field input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    height: 50px;
+    padding: 0;
+    border: 0;
     background: transparent;
     color: var(--ink);
     font: inherit;
-    font-size: var(--font-14);
-    font-weight: 600;
+    font-size: var(--font-18);
+    font-weight: 700;
+    text-align: right;
+}
+#wizardContent[data-keyboard-focus="true"] .payment-amount-field:focus-within {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+.payment-amount-field input:focus,
+.payment-period select:focus {
+    outline: none;
+    box-shadow: none;
+    border-color: var(--line);
+}
+.payment-query {
+    flex-shrink: 0;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--blue);
+    color: var(--white, white);
+    font: inherit;
+    font-weight: 700;
     cursor: pointer;
 }
-.payment-deposit-options button,
-.payment-term-options button {
-    border-color: #dce2e9;
-    background: #fff;
-    color: var(--muted);
-    font-weight: 700;
+@media (max-width: 380px) {
+    .payment-period,
+    .payment-amount-row {
+        grid-template-columns: minmax(56px, 1fr) minmax(0, 3fr);
+        gap: 8px;
+    }
+    .payment-amount-field {
+        padding: 0 8px;
+        gap: 3px;
+    }
+    .payment-amount-field .payment-amount-placeholder {
+        left: 8px;
+    }
+    .payment-query {
+        padding: 0 12px;
+    }
 }
-.payment-deposit-options button.active,
-.payment-term-options button.active {
-    border: 2px solid var(--blue);
-    background: #edf3ff;
-    color: var(--blue);
-    font-weight: 800;
-    box-shadow: none;
-}
-.payment-deposit-options button:focus-visible,
-.payment-term-options button:focus-visible,
-.payment-other-term select:focus-visible {
+#wizardContent[data-keyboard-focus="true"] .payment-period select:focus-visible,
+.payment-query:focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: 3px;
-}
-.payment-other-term {
-    margin-top: 12px;
-}
-.payment-other-term select {
-    height: 46px;
-    border-style: dashed;
-    border-color: #c7d4eb;
-    color: var(--muted);
-    font-size: var(--font-13);
-    font-weight: 500;
-}
-@media (max-width: 380px) {
-    .payment-term-options {
-        gap: 5px;
-    }
-    .payment-term-options button {
-        font-size: var(--font-12);
-        white-space: nowrap;
-    }
 }
