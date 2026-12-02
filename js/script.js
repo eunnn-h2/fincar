@@ -3,34 +3,11 @@
 
   const currentMonth = new Date().getMonth() + 1;
 
-  /* =========================================================
-     차량 리스트 할인 배지 관리 (이곳에서만 수정)
-     - enabled: true 표시 / false 숨김
-     - brand: 브랜드 선택 화면의 이름 (예: "제네시스", "현대", "기아")
-     - car: 차량 리스트의 정확한 차량명 (예: "G80", "그랜저")
-     - amount: 할인금액 (단위: 만원, 숫자)
-     - 같은 차량에 여러 배지를 넣으려면 항목을 추가하면 됩니다.
-     - 할인 종료 시 항목을 삭제하지 않고 enabled: false로 변경하세요.
-     - 실제 할인 조건은 별도로 확인 후 안내해 주세요.
-  ========================================================= */
-  const VEHICLE_DISCOUNT_BADGES = [
-    { enabled: true,  brand: "제네시스", car: "G80", amount: 600 },
-
-    // 아래는 추가 방법 예시입니다. 사용 시 앞의 //를 제거하고 금액을 변경하세요.
-    // { enabled: true, brand: "제네시스", car: "GV70", amount: 300 },
-    // { enabled: true, brand: "현대", car: "그랜저", amount: 250 },
-    // { enabled: true, brand: "기아", car: "쏘렌토", amount: 200 },
-    // { enabled: false, brand: "제네시스", car: "G80", amount: 100 },
-  ];
-
-  // 배지 문구에는 등록한 숫자만 사용하여 HTML 삽입을 방지합니다.
+  // 차량별 최대 할인금액은 js/vehicle-discount-config.js에서 수정합니다.
   function getVehicleDiscountBadges(brand, car) {
-    return VEHICLE_DISCOUNT_BADGES
-      .filter(item => item.enabled === true && item.brand === brand && item.car === car)
-      .map(item => Number(item.amount))
-      .filter(amount => Number.isFinite(amount) && amount > 0)
-      .map(amount => `<span class="vehicle-card-item__promo">차량가 최대 ${amount.toLocaleString("ko-KR")}만원 할인</span>`)
-      .join("");
+    const amount = Number(window.AUTOGENIE_VEHICLE_DISCOUNTS?.[brand]?.[car]);
+    if (!Number.isFinite(amount) || amount <= 0) return "";
+    return `<span class="vehicle-card-item__promo">차량가 최대 ${amount.toLocaleString("ko-KR")}만원 할인</span>`;
   }
 
   // 현재 월은 화면 렌더링 시마다 계산합니다.
@@ -95,6 +72,37 @@
   const scriptElement = document.currentScript;
   const scriptUrl = new URL(scriptElement?.src || "js/script.js", document.baseURI);
   const projectRootUrl = new URL("../", scriptUrl);
+
+  // 설정 파일을 먼저 불러온 HTML과 기존 HTML 모두 지원합니다.
+  // script.js와 같은 폴더에서 최신 할인금액을 읽어 옵니다.
+  function loadVehicleDiscountConfig() {
+    if (window.AUTOGENIE_VEHICLE_DISCOUNTS && typeof window.AUTOGENIE_VEHICLE_DISCOUNTS === "object") return;
+
+    const configUrl = new URL("vehicle-discount-config.js", scriptUrl);
+    configUrl.searchParams.set("v", String(Date.now()));
+    const configScript = document.createElement("script");
+    configScript.src = configUrl.href;
+    configScript.async = true;
+    if (scriptElement?.nonce) configScript.nonce = scriptElement.nonce;
+
+    // 이미 화면에 표시된 차량 카드도 새 금액으로 갱신합니다.
+    // 위저드 전체를 다시 렌더링하지 않아 선택값과 스크롤 위치를 유지합니다.
+    configScript.addEventListener("load", () => {
+      document.querySelectorAll(".vehicle-card-item[data-car-card][data-brand]").forEach(card => {
+        const info = card.querySelector(".vehicle-card-item__info");
+        if (!info) return;
+        info.querySelectorAll(".vehicle-card-item__promo").forEach(badge => badge.remove());
+        const badge = getVehicleDiscountBadges(card.dataset.brand, card.dataset.carCard);
+        if (badge) info.insertAdjacentHTML("beforeend", badge);
+      });
+    }, { once: true });
+    configScript.addEventListener("error", () => {
+      console.warn("차량별 최대 할인금액 설정 파일을 불러오지 못했습니다.", configUrl.href);
+    }, { once: true });
+    document.head.appendChild(configScript);
+  }
+
+  loadVehicleDiscountConfig();
 
   function assetUrl(relativePath) {
     if (!relativePath) return "";
